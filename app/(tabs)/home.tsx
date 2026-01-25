@@ -1,8 +1,9 @@
 import BottomGrocerySheet from '@/components/BottomGrocerySheet';
 import { supabase } from '@/config/initSupabase';
 import { useAuth } from '@/provider/AuthProvider';
-import React, { useEffect, useState } from 'react';
-import { SectionList, StyleSheet, Text, View } from 'react-native';
+import { BottomSheetModal } from '@gorhom/bottom-sheet';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 
 const Page = () => {
   const [listItems, setListItems] = useState<any[]>([]);
@@ -16,6 +17,7 @@ const Page = () => {
     'Bread',
     'Butter',
   ]);
+  const sheetRef = useRef<BottomSheetModal>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -57,6 +59,16 @@ const Page = () => {
 
   return (
     <View style={styles.container}>
+      <Pressable
+        onPress={() => sheetRef.current?.present()}
+        android_ripple={{ color: 'rgba(0,0,0,0.15)', borderless: false }}
+        style={({ pressed }) => [
+          styles.openButton,
+          pressed && styles.openButtonPressed,
+        ]}
+      >
+        <Text style={styles.openButtonText}>Open Bottom Sheet</Text>
+      </Pressable>
       {listItems.length > 0 && (
         <SectionList
           stickySectionHeadersEnabled={false}
@@ -68,7 +80,11 @@ const Page = () => {
         />
       )}
 
-      <BottomGrocerySheet />
+      <BottomGrocerySheet
+        ref={sheetRef}
+        groceryOptions={groceryOptions}
+        onItemSelected={() => {}}
+      />
     </View>
   );
 };
@@ -86,5 +102,23 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginHorizontal: 16,
     marginTop: 20,
+  },
+  openButton: {
+    position: 'absolute',
+    bottom: 24,
+    right: 24,
+    backgroundColor: '#4ade80',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    zIndex: 999, // ⭐ 추가
+    elevation: 20, // ⭐ Android에서 터치 살리는 핵심
+  },
+  openButtonPressed: {
+    transform: [{ scale: 0.96 }],
+    opacity: 0.85,
+  },
+  openButtonText: {
+    fontWeight: '600',
   },
 });
