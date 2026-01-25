@@ -11,8 +11,8 @@ const BottomGrocerySheet = () => {
   const snapPoints = useMemo(() => ['14%', '75%'], []);
 
   return (
-    <BottomSheet snapPoints={snapPoints}>
-      <View></View>
+    <BottomSheet index={0} snapPoints={snapPoints}>
+      <View style={{ flex: 1 }}></View>
     </BottomSheet>
   );
 };
