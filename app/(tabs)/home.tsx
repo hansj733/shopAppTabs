@@ -1,9 +1,20 @@
 import BottomGrocerySheet from '@/components/BottomGrocerySheet';
 import { supabase } from '@/config/initSupabase';
 import { useAuth } from '@/provider/AuthProvider';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import {
+  ListRenderItem,
+  Pressable,
+  SectionList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+
+type GroceryItem = string;
 
 const Page = () => {
   const [listItems, setListItems] = useState<any[]>([]);
@@ -18,6 +29,24 @@ const Page = () => {
     'Butter',
   ]);
   const sheetRef = useRef<BottomSheetModal>(null);
+  const onAddItem = async (name: string, categoryId: number) => {
+    console.log('categoryId:', categoryId);
+    console.log('Item ADDED:', name);
+    const result = await supabase
+      .from('products')
+      .insert([{ name, category: categoryId, user_id: user?.id }])
+      .select();
+
+    if (result.data) {
+      console.log('RESULT', result.data);
+
+      const category = listItems.find((category) => category.id === categoryId);
+      if (category) {
+        category.data.push(result.data[0]);
+        setListItems((prev) => [...prev]);
+      }
+    }
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -57,6 +86,41 @@ const Page = () => {
     fetchData();
   }, []);
 
+  const renderGroceryRow: ListRenderItem<any> = ({ item: grocery }) => {
+    const onSelect = async () => {
+      console.log('UPDATE: ', grocery);
+
+      await supabase
+        .from('products')
+        .update({ historic: true })
+        .eq('id', grocery.id);
+
+      const category = listItems.find(
+        (category) => category.id === grocery.category
+      );
+
+      if (category) {
+        category.data = category.data.filter(
+          (item: any) => item.id !== grocery.id
+        );
+        setListItems((prev) => [...prev]);
+      }
+    };
+
+    return (
+      <View style={[styles.groceryRow, { backgroundColor: '#175238' }]}>
+        <Text style={styles.groceryName}>{grocery.name}</Text>
+
+        <TouchableOpacity
+          onPress={onSelect}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} // ⭐ 실무 포인트
+        >
+          <Ionicons name="trash" size={24} color="#B0BEC5" />
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
   return (
     <View style={styles.container}>
       <Pressable
@@ -77,13 +141,16 @@ const Page = () => {
           )}
           contentContainerStyle={{ paddingBottom: 150 }}
           sections={listItems}
+          renderItem={renderGroceryRow}
         />
       )}
 
       <BottomGrocerySheet
         ref={sheetRef}
         groceryOptions={groceryOptions}
-        onItemSelected={() => {}}
+        onItemSelected={(item, category) => {
+          onAddItem(item, category);
+        }}
       />
     </View>
   );
@@ -120,5 +187,18 @@ const styles = StyleSheet.create({
   },
   openButtonText: {
     fontWeight: '600',
+  },
+  groceryRow: {
+    flexDirection: 'row',
+    backgroundColor: '#2b825b',
+    padding: 10,
+    marginHorizontal: 16,
+    marginVertical: 4,
+    borderRadius: 4,
+  },
+  groceryName: {
+    color: '#fff',
+    fontSize: 20,
+    flex: 1,
   },
 });

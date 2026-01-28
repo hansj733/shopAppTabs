@@ -1,20 +1,107 @@
-import { BottomSheetModal, BottomSheetView } from '@gorhom/bottom-sheet';
-import React, { forwardRef, useMemo } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { supabase } from '@/config/initSupabase';
+import { Ionicons } from '@expo/vector-icons';
+import {
+  BottomSheetFlatList,
+  BottomSheetModal,
+  BottomSheetTextInput,
+  BottomSheetView,
+} from '@gorhom/bottom-sheet';
+import React, { forwardRef, useMemo, useState } from 'react';
+import {
+  ListRenderItem,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+
+type GroceryItem = string;
 
 interface Props {
-  groceryOptions: any[];
+  groceryOptions: GroceryItem[];
   onItemSelected: (item: string, categoryId: number) => void;
 }
 
 const BottomGrocerySheet = forwardRef<BottomSheetModal, Props>(
   ({ groceryOptions, onItemSelected }, ref) => {
-    const snapPoints = useMemo(() => ['14%', '75%'], []);
+    const snapPoints = useMemo(() => ['14%', '70%'], []);
+    const [searchItem, setSearchItem] = useState('');
+
+    const renderRecommendationRow: ListRenderItem<GroceryItem> = ({ item }) => {
+      const onAddItem = async () => {
+        console.log(item);
+
+        const { data, error: embeddingError } = await supabase.functions.invoke(
+          'getEmbedding',
+          {
+            body: { input: item },
+          }
+        );
+        const { data: documents, error: matchError } = await supabase.rpc(
+          'match_category',
+          {
+            query_embedding: data.embedding,
+            match_threshold: 0.3,
+            match_count: 1,
+          }
+        );
+        console.log('BEST MATCH: ', documents[0]);
+        console.log('error:', matchError);
+        onItemSelected(item, documents[0].id);
+        setSearchItem('');
+        if (ref && typeof ref !== 'function') {
+          ref.current?.close();
+        }
+      };
+
+      return (
+        <TouchableOpacity style={styles.groceryRow} onPress={onAddItem}>
+          <Text style={{ color: '#fff', fontSize: 20, flex: 1 }}>{item}</Text>
+          <Ionicons name="add-circle-outline" size={24} color={'#fff'} />
+        </TouchableOpacity>
+      );
+    };
 
     return (
-      <BottomSheetModal ref={ref} snapPoints={snapPoints} enablePanDownToClose>
+      <BottomSheetModal
+        ref={ref}
+        snapPoints={snapPoints}
+        enablePanDownToClose
+        backgroundStyle={styles.sheetBackground}
+        handleIndicatorStyle={styles.handleIndicator}
+      >
         <BottomSheetView style={styles.content}>
-          <Text style={{ color: 'white' }}>Sheet Content</Text>
+          <View style={styles.searchRow}>
+            <BottomSheetTextInput
+              style={styles.inputField}
+              placeholder="I need..."
+              placeholderTextColor={'#fff'}
+              onChangeText={setSearchItem}
+              defaultValue={searchItem}
+              autoCorrect={false}
+              autoComplete="off"
+              textContentType="none"
+              keyboardType="default"
+              multiline={false}
+              spellCheck={false}
+              importantForAutofill="no"
+            />
+          </View>
+          <BottomSheetFlatList<GroceryItem>
+            style={{ flex: 1 }}
+            nestedScrollEnabled
+            data={
+              searchItem !== ''
+                ? [searchItem, ...groceryOptions]
+                : groceryOptions
+            }
+            keyExtractor={(_item: GroceryItem, index: number) =>
+              index.toString()
+            }
+            renderItem={renderRecommendationRow}
+            ListFooterComponent={<View style={{ height: 40 }} />}
+            keyboardShouldPersistTaps="handled"
+          />
         </BottomSheetView>
       </BottomSheetModal>
     );
@@ -27,5 +114,37 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     padding: 16,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginBottom: 10,
+  },
+  inputField: {
+    flex: 1,
+    marginVertical: 4,
+    height: 50,
+    borderWidth: 1,
+    borderColor: '#2b825b',
+    borderRadius: 4,
+    padding: 10,
+    color: '#fff',
+    backgroundColor: '#363636',
+    marginBottom: 20,
+  },
+  sheetBackground: {
+    backgroundColor: '#151515',
+  },
+  handleIndicator: {
+    backgroundColor: 'white',
+  },
+  groceryRow: {
+    flexDirection: 'row',
+    backgroundColor: '#2b825b',
+    padding: 10,
+    marginHorizontal: 16,
+    marginVertical: 4,
+    borderRadius: 4,
   },
 });

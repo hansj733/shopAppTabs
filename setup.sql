@@ -27,24 +27,37 @@ create table products (
 alter table products enable row level security;
 alter table categories enable row level security;
 
-create policy "Users can delete their own items."
-  on products for delete
-  using (auth.uid() = user_id);
+-- products: SELECT
+CREATE POLICY "users can see only their own items"
+ON products
+FOR SELECT
+USING (auth.uid() = user_id);
 
-create policy "Users can insert their own items."
-  on products for insert
-  with check ( auth.uid() = user_id );
+-- products: INSERT
+CREATE POLICY "users can insert their own items"
+ON products
+FOR INSERT
+WITH CHECK (auth.uid() = user_id);
 
-create policy "Users can see only their own items."
-  on products for select
-  using (  auth.uid() = user_id);
+-- products: UPDATE
+CREATE POLICY "users can update their own products"
+ON products
+FOR UPDATE
+USING (auth.uid() = user_id)
+WITH CHECK (auth.uid() = user_id);
 
+-- products: DELETE
+CREATE POLICY "users can delete their own items"
+ON products
+FOR DELETE
+USING (auth.uid() = user_id);
 
-create policy "Categories are viewable by everyone"
-  on categories for select
-  to authenticated
-  using ( true );
-
+-- categories: SELECT
+CREATE POLICY "categories are viewable by everyone"
+ON categories
+FOR SELECT
+TO authenticated
+USING (true);
 
 /**
 * Function to compare embeddings
