@@ -19,7 +19,7 @@ type GroceryItem = string;
 const Page = () => {
   const [listItems, setListItems] = useState<any[]>([]);
   const { user } = useAuth();
-  const [groceryOptions, setGroceryOptions] = useState<any[]>([
+  const [groceryOptions, setGroceryOptions] = useState<string[]>([
     'Banana',
     'Apple',
     'Oats',
@@ -29,6 +29,11 @@ const Page = () => {
     'Butter',
   ]);
   const sheetRef = useRef<BottomSheetModal>(null);
+
+  const handleAddOption = (item: string) => {
+    setGroceryOptions((prev) => (prev.includes(item) ? prev : [item, ...prev]));
+  };
+
   const onAddItem = async (name: string, categoryId: number) => {
     console.log('categoryId:', categoryId);
     console.log('Item ADDED:', name);
@@ -151,6 +156,7 @@ const Page = () => {
         onItemSelected={(item, category) => {
           onAddItem(item, category);
         }}
+        onAddOption={handleAddOption}
       />
     </View>
   );

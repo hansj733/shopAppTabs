@@ -21,10 +21,11 @@ type GroceryItem = string;
 interface Props {
   groceryOptions: GroceryItem[];
   onItemSelected: (item: string, categoryId: number) => void;
+  onAddOption: (item: string) => void;
 }
 
 const BottomGrocerySheet = forwardRef<BottomSheetModal, Props>(
-  ({ groceryOptions, onItemSelected }, ref) => {
+  ({ groceryOptions, onItemSelected, onAddOption }, ref) => {
     const snapPoints = useMemo(() => ['14%', '70%'], []);
     const [searchItem, setSearchItem] = useState('');
     const [loadingItem, setLoadingItem] = useState<string | null>(null);
@@ -55,6 +56,11 @@ const BottomGrocerySheet = forwardRef<BottomSheetModal, Props>(
           );
           console.log('BEST MATCH: ', documents[0]);
           // console.log('error:', matchError);
+
+          if (!groceryOptions.includes(item)) {
+            onAddOption(item);
+          }
+
           onItemSelected(item, documents[0].id);
           setSearchItem('');
           if (ref && typeof ref !== 'function') {
@@ -113,13 +119,13 @@ const BottomGrocerySheet = forwardRef<BottomSheetModal, Props>(
             style={{ flex: 1 }}
             nestedScrollEnabled
             data={
-              searchItem !== ''
-                ? [searchItem, ...groceryOptions]
+              searchItem
+                ? groceryOptions.includes(searchItem)
+                  ? groceryOptions
+                  : [searchItem, ...groceryOptions]
                 : groceryOptions
             }
-            keyExtractor={(_item: GroceryItem, index: number) =>
-              index.toString()
-            }
+            keyExtractor={(item: GroceryItem) => item}
             renderItem={renderRecommendationRow}
             contentContainerStyle={{ paddingBottom: 40 }}
             keyboardShouldPersistTaps="handled"
