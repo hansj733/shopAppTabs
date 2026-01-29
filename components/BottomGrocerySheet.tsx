@@ -6,8 +6,9 @@ import {
   BottomSheetTextInput,
   BottomSheetView,
 } from '@gorhom/bottom-sheet';
-import React, { forwardRef, useMemo, useState } from 'react';
+import React, { forwardRef, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   ListRenderItem,
   StyleSheet,
   Text,
@@ -26,38 +27,59 @@ const BottomGrocerySheet = forwardRef<BottomSheetModal, Props>(
   ({ groceryOptions, onItemSelected }, ref) => {
     const snapPoints = useMemo(() => ['14%', '70%'], []);
     const [searchItem, setSearchItem] = useState('');
+    const [loadingItem, setLoadingItem] = useState<string | null>(null);
+    const isSubmittingRef = useRef(false);
 
     const renderRecommendationRow: ListRenderItem<GroceryItem> = ({ item }) => {
+      const isLoading = loadingItem === item;
+
       const onAddItem = async () => {
+        if (isSubmittingRef.current) return;
+
+        isSubmittingRef.current = true;
+        setLoadingItem(item);
         console.log(item);
 
-        const { data, error: embeddingError } = await supabase.functions.invoke(
-          'getEmbedding',
-          {
-            body: { input: item },
+        try {
+          const { data, error: embeddingError } =
+            await supabase.functions.invoke('getEmbedding', {
+              body: { input: item },
+            });
+          const { data: documents, error: matchError } = await supabase.rpc(
+            'match_category',
+            {
+              query_embedding: data.embedding,
+              match_threshold: 0.3,
+              match_count: 1,
+            }
+          );
+          console.log('BEST MATCH: ', documents[0]);
+          // console.log('error:', matchError);
+          onItemSelected(item, documents[0].id);
+          setSearchItem('');
+          if (ref && typeof ref !== 'function') {
+            ref.current?.close();
           }
-        );
-        const { data: documents, error: matchError } = await supabase.rpc(
-          'match_category',
-          {
-            query_embedding: data.embedding,
-            match_threshold: 0.3,
-            match_count: 1,
-          }
-        );
-        console.log('BEST MATCH: ', documents[0]);
-        console.log('error:', matchError);
-        onItemSelected(item, documents[0].id);
-        setSearchItem('');
-        if (ref && typeof ref !== 'function') {
-          ref.current?.close();
+        } catch (e) {
+          console.error(e);
+        } finally {
+          isSubmittingRef.current = false;
+          setLoadingItem(null);
         }
       };
 
       return (
-        <TouchableOpacity style={styles.groceryRow} onPress={onAddItem}>
+        <TouchableOpacity
+          style={[styles.groceryRow, isLoading && { opacity: 0.6 }]}
+          onPress={onAddItem}
+          activeOpacity={0.85}
+        >
           <Text style={{ color: '#fff', fontSize: 20, flex: 1 }}>{item}</Text>
-          <Ionicons name="add-circle-outline" size={24} color={'#fff'} />
+          {isLoading ? (
+            <ActivityIndicator size="small" color="#fff" />
+          ) : (
+            <Ionicons name="add-circle-outline" size={24} color="#fff" />
+          )}
         </TouchableOpacity>
       );
     };
@@ -66,7 +88,7 @@ const BottomGrocerySheet = forwardRef<BottomSheetModal, Props>(
       <BottomSheetModal
         ref={ref}
         snapPoints={snapPoints}
-        enablePanDownToClose
+        enablePanDownToClose={!loadingItem}
         backgroundStyle={styles.sheetBackground}
         handleIndicatorStyle={styles.handleIndicator}
       >
@@ -99,7 +121,7 @@ const BottomGrocerySheet = forwardRef<BottomSheetModal, Props>(
               index.toString()
             }
             renderItem={renderRecommendationRow}
-            ListFooterComponent={<View style={{ height: 40 }} />}
+            contentContainerStyle={{ paddingBottom: 40 }}
             keyboardShouldPersistTaps="handled"
           />
         </BottomSheetView>
