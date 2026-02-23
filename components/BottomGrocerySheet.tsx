@@ -1,4 +1,5 @@
 import { supabase } from '@/config/initSupabase';
+import { buildEmbeddingQuery } from '@/utils/embeddings';
 import { Ionicons } from '@expo/vector-icons';
 import {
   BottomSheetFlatList,
@@ -42,19 +43,23 @@ const BottomGrocerySheet = forwardRef<BottomSheetModal, Props>(
         console.log(item);
 
         try {
+          const embeddingInput = buildEmbeddingQuery(item);
+          console.log('🚀 ~ onAddItem ~ embeddingInput:', embeddingInput);
+
           const { data, error: embeddingError } =
             await supabase.functions.invoke('getEmbedding', {
-              body: { input: item },
+              body: { input: embeddingInput },
             });
+
           const { data: documents, error: matchError } = await supabase.rpc(
-            'match_category',
+            'match_category_v2',
             {
               query_embedding: data.embedding,
-              match_threshold: 0.3,
-              match_count: 1,
+              match_threshold: 0.15,
+              match_count: 3,
             }
           );
-          console.log('BEST MATCH: ', documents[0]);
+          console.log('BEST MATCH: ', documents);
           // console.log('error:', matchError);
 
           if (!groceryOptions.includes(item)) {
@@ -109,7 +114,7 @@ const BottomGrocerySheet = forwardRef<BottomSheetModal, Props>(
               autoCorrect={false}
               autoComplete="off"
               textContentType="none"
-              keyboardType="default"
+              keyboardType="visible-password"
               multiline={false}
               spellCheck={false}
               importantForAutofill="no"

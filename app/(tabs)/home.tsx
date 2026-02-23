@@ -20,13 +20,13 @@ const Page = () => {
   const [listItems, setListItems] = useState<any[]>([]);
   const { user } = useAuth();
   const [groceryOptions, setGroceryOptions] = useState<string[]>([
-    'Banana',
-    'Apple',
-    'Oats',
-    'Milk',
-    'Eggs',
-    'Bread',
-    'Butter',
+    '바나나',
+    '사과',
+    '과자',
+    '우유',
+    '계란',
+    '식빵',
+    '양파',
   ]);
   const sheetRef = useRef<BottomSheetModal>(null);
 
@@ -56,8 +56,8 @@ const Page = () => {
   useEffect(() => {
     const fetchData = async () => {
       let { data: categories } = await supabase
-        .from('categories')
-        .select('id, category');
+        .from('categories_v2')
+        .select('id, label');
       const { data: products } = await supabase
         .from('products')
         .select()
@@ -141,8 +141,8 @@ const Page = () => {
       {listItems.length > 0 && (
         <SectionList
           stickySectionHeadersEnabled={false}
-          renderSectionHeader={({ section: { category } }) => (
-            <Text style={styles.sectionHeader}>{category}</Text>
+          renderSectionHeader={({ section: { label } }) => (
+            <Text style={styles.sectionHeader}>{label}</Text>
           )}
           contentContainerStyle={{ paddingBottom: 150 }}
           sections={listItems}
